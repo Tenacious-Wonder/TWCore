@@ -3,6 +3,7 @@ package org.twcore.api.process;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -332,7 +333,7 @@ public abstract class AbstractProcess<T> {
      *
      * @param nbt 要写入的NBT复合标签
      */
-    public void writeToNbt(NbtCompound nbt) {
+    public void writeToNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
         if (currentStepId != null) {
             nbt.putString("current_step_id", currentStepId);
         }
@@ -349,7 +350,7 @@ public abstract class AbstractProcess<T> {
      *
      * @param nbt 要读取的NBT复合标签
      */
-    public void readFromNbt(NbtCompound nbt) {
+    public void readFromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
         if (nbt.contains("current_step_id")) {
             currentStepId = nbt.getString("current_step_id");
         }
