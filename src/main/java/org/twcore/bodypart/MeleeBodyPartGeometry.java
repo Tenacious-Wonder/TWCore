@@ -48,6 +48,10 @@ public final class MeleeBodyPartGeometry {
     private static final Map<BodyPart, Facing> FACINGS = Map.of(
             BodyPart.LEFT_SHOULDER, new Facing(-1.0, 0.0, SIDE_REACH),
             BodyPart.RIGHT_SHOULDER, new Facing(1.0, 0.0, SIDE_REACH),
+            BodyPart.LEFT_FOOT, new Facing(-1.0, 0.0, SIDE_REACH),
+            BodyPart.RIGHT_FOOT, new Facing(1.0, 0.0, SIDE_REACH),
+            BodyPart.LEFT_LEG, new Facing(-1.0, 0.0, SIDE_REACH),
+            BodyPart.RIGHT_LEG, new Facing(1.0, 0.0, SIDE_REACH),
             BodyPart.ABDOMEN, new Facing(0.0, 1.0, DEPTH_REACH),
             BodyPart.CHEST, new Facing(0.0, 1.0, DEPTH_REACH),
             BodyPart.BACK, new Facing(0.0, -1.0, DEPTH_REACH));

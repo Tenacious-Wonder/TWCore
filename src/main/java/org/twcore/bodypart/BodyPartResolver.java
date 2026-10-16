@@ -51,9 +51,32 @@ public final class BodyPartResolver {
     private static final Box BACK_BOX = new Box(-0.3, 0.7, -0.15, 0.3, 1.5, 0.0);
 
     /**
-     * 腿与脚：合并成一段，不区分左右。
+     * 脚踝的高度：脚底往上这么多格以下算「脚」，以上算「腿」。
+     *
+     * <p>取 0.25 格（约合靴子那一段），由制作者确认。想调「脚」与「腿」的分界，改这一个数即可 ——
+     * 下面四个盒子都按它划分。</p>
      */
-    private static final Box LEGS_BOX = new Box(-0.2, 0.0, -0.2, 0.2, 0.7, 0.2);
+    private static final double ANKLE_HEIGHT = 0.25;
+
+    /**
+     * 左脚：身体最下面那一段里，偏向玩家<b>左手边</b>、且脚踝以下的那一块。
+     */
+    private static final Box LEFT_FOOT_BOX = new Box(-0.2, 0.0, -0.2, 0.0, ANKLE_HEIGHT, 0.2);
+
+    /**
+     * 右脚：同一段里偏向玩家<b>右手边</b>的那一只。
+     */
+    private static final Box RIGHT_FOOT_BOX = new Box(0.0, 0.0, -0.2, 0.2, ANKLE_HEIGHT, 0.2);
+
+    /**
+     * 左腿：脚踝到胯之间，偏向玩家<b>左手边</b>的那一条。
+     */
+    private static final Box LEFT_LEG_BOX = new Box(-0.2, ANKLE_HEIGHT, -0.2, 0.0, 0.7, 0.2);
+
+    /**
+     * 右腿：同一段里偏向玩家<b>右手边</b>的那一条。
+     */
+    private static final Box RIGHT_LEG_BOX = new Box(0.0, ANKLE_HEIGHT, -0.2, 0.2, 0.7, 0.2);
 
     /**
      * 站立时的身高，也是各盒子高度数值的基准。
@@ -65,12 +88,18 @@ public final class BodyPartResolver {
      *
      * <p>窄小的部位排在前面，躯干排在后面：同时贴着肩膀盒与躯干盒的点会算成肩膀，否则那两条又窄
      * 又靠外的盒子永远争不过中间的大块躯干。后背排在最后，使正好落在前后分界线上的点算作正面。</p>
+     *
+     * <p>下肢的四块（左右脚、左右腿）<b>彼此不重叠</b>（横向以身体中线分开、纵向以脚踝为界），
+     * 因此它们之间的先后顺序不影响结果；排在躯干之前只是为了与肩膀一致 —— 窄的、靠外的先比。</p>
      */
     static final List<PartBox> PART_BOXES = List.of(
             new PartBox(HEAD_BOX, BodyPart.HEAD),
             new PartBox(RIGHT_SHOULDER_BOX, BodyPart.RIGHT_SHOULDER),
             new PartBox(LEFT_SHOULDER_BOX, BodyPart.LEFT_SHOULDER),
-            new PartBox(LEGS_BOX, BodyPart.LEGS),
+            new PartBox(LEFT_FOOT_BOX, BodyPart.LEFT_FOOT),
+            new PartBox(RIGHT_FOOT_BOX, BodyPart.RIGHT_FOOT),
+            new PartBox(LEFT_LEG_BOX, BodyPart.LEFT_LEG),
+            new PartBox(RIGHT_LEG_BOX, BodyPart.RIGHT_LEG),
             new PartBox(CHEST_BOX, BodyPart.CHEST),
             new PartBox(ABDOMEN_BOX, BodyPart.ABDOMEN),
             new PartBox(BACK_BOX, BodyPart.BACK));

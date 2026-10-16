@@ -8,7 +8,7 @@ import net.minecraft.util.math.Vec3d;
 /**
  * <h1>玩家身体部位</h1>
  * <p>
- * 玩家身体被划分为七个判定部位，用于回答一次命中落在身体的哪一处。命中发生时以一份命中记录给出
+ * 玩家身体被划分为十个判定部位，用于回答一次命中落在身体的哪一处。命中发生时以一份命中记录给出
  * 结果，本接口即这份记录：被命中的玩家、命中的部位，以及这次命中的来源信息。来源是弹射物时为
  * {@link Projectile}，是近战攻击时为 {@link Melee}，两者都实现本接口，因此按部位处理命中的逻辑
  * 只需写一次。
@@ -16,7 +16,8 @@ import net.minecraft.util.math.Vec3d;
  *
  * <h2>系统构成</h2>
  * <ul>
- *     <li>{@link BodyPart} —— 七个部位，判定结果的取值。</li>
+ *     <li>{@link BodyPart} —— 十个部位（头、正胸、腹部、后背、左右肩、左右腿、左右脚），
+ *         判定结果的取值。</li>
  *     <li>本接口 —— 一次命中的记录：被命中的玩家、命中的部位与来源信息。</li>
  *     <li>{@link org.twcore.api.event.BodyPartHitEvent} —— 命中时触发，订阅方可挡下这次命中。</li>
  *     <li>{@link org.twcore.api.event.PlayerDamageEvent} —— 伤害结算时触发，订阅方可改写本次结算
