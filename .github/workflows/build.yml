@@ -18,7 +18,7 @@ jobs:
       - name: setup jdk
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'microsoft'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
@@ -60,7 +60,7 @@ jobs:
           version: ${{ steps.props.outputs.mod_version }}
           version-type: release
 
-          loaders: fabric
+          loaders: forge
           environment: client | server
           game-versions: ${{ steps.props.outputs.minecraft_version }}
 
