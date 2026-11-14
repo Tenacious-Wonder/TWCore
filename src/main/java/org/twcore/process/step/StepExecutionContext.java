@@ -62,29 +62,40 @@ public record StepExecutionContext<T>(AbstractProcess<T> process, T blockEntity,
     /**
      * 获取玩家当前手持的物品堆栈。
      *
-     * <p>这是{@code player.getStackInHand(hand)}的快捷方式。</p>
+     * <p>这是{@code player.getItemInHand(hand)}的快捷方式。无玩家参与时（{@link #isNoPlayer()}）
+     * 返回空堆栈。</p>
      *
-     * @return 玩家手持的物品堆栈
+     * @return 玩家手持的物品堆栈，无玩家时返回 {@link ItemStack#EMPTY}
      */
     public ItemStack getHeldItemStack() {
+        if (player == null || hand == null) {
+            return ItemStack.EMPTY;
+        }
         return player.getItemInHand(hand);
     }
 
     /**
      * 检查交互的玩家是否为创造模式。
      *
-     * @return 玩家是否为创造模式
+     * <p>无玩家参与时（{@link #isNoPlayer()}）返回 false。</p>
+     *
+     * @return 玩家是否为创造模式，无玩家时返回 false
      */
     public boolean isCreateMode() {
-        return player.isCreative();
+        return player != null && player.isCreative();
     }
 
     /**
      * 将物品堆栈给予给玩家。
      *
+     * <p>无玩家参与时（{@link #isNoPlayer()}）不执行任何操作。</p>
+     *
      * @param stack 要给予的物品
      */
     public void giveStack(ItemStack stack) {
+        if (player == null) {
+            return;
+        }
         if (!player.addItem(stack)) {
             player.drop(stack, false);
         }
@@ -93,7 +104,7 @@ public record StepExecutionContext<T>(AbstractProcess<T> process, T blockEntity,
     /**
      * 检查步骤执行是否在客户端。
      *
-     * <p>这是{@code level.isClient}的快捷方式。</p>
+     * <p>这是{@code level.isClientSide}的快捷方式。</p>
      *
      * @return 如果在客户端执行，则返回true
      */
@@ -104,7 +115,7 @@ public record StepExecutionContext<T>(AbstractProcess<T> process, T blockEntity,
     /**
      * 检查步骤执行是否在服务器端。
      *
-     * <p>这是{@code !level.isClient}的快捷方式。</p>
+     * <p>这是{@code !level.isClientSide}的快捷方式。</p>
      *
      * @return 如果在服务器端执行，则返回true
      */

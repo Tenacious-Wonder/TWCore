@@ -1,7 +1,10 @@
 package org.twcore;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -11,9 +14,17 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.twcore.api.TwModManager;
+import org.twcore.api.config.TwConfig;
 import org.twcore.api.event.TwCoreClientRegisterEvent;
 import org.twcore.api.event.TwCoreRegisterEvent;
 import org.twcore.blockpile.CubeBlockPileManager;
+import org.twcore.blockvolume.BlockVolumeAttachments;
+import org.twcore.blockvolume.BlockVolumeManager;
+import org.twcore.bodypart.MeleeBodyPartDetector;
+import org.twcore.bodypart.PlayerDamageHandler;
+import org.twcore.client.model.DefaultModelRules;
+import org.twcore.client.model.ModModelLoader;
+import org.twcore.client.registry.ClientConfigs;
 import org.twcore.config.ConfigManager;
 import org.twcore.process.playeraction.PlayerActionFactory;
 import org.twcore.process.playeraction.impl.AddContentPlayerAction;
@@ -33,13 +44,15 @@ public class TWCore {
 
         RegistryInit.init(modEventBus);
         register();
+        blockVolumeInit();
         cubeBlockPileInit();
 
         // 杂项
-        cubeBlockPileInit();
         registerDefaultAction();
+        MeleeBodyPartDetector.register();
+        PlayerDamageHandler.register();
 
-        LOGGER.info("TW`s Core is initializing!");
+        LOGGER.info("TW's Core is initializing!");
     }
 
     public void onCommonSetup(FMLCommonSetupEvent event) {
@@ -51,6 +64,11 @@ public class TWCore {
     }
 
     public void onClientSetup(FMLClientSetupEvent event) {
+        // 客户端注册：模型规则类型与客户端配置须在配置加载之前就位
+        DefaultModelRules.register();
+        ClientConfigs.registerAll(TwConfig.forMod(MOD_ID));
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(ModModelLoader::onRegisterAdditional);
+
         ModLoader.get().postEvent(new TwCoreClientRegisterEvent());
 
         // 初始化逻辑
@@ -63,7 +81,7 @@ public class TWCore {
      * @see TwModManager
      */
     private void register() {
-        TwModManager.IMPL.register(MOD_ID, 2);
+        TwModManager.IMPL.register(MOD_ID, 4);
     }
 
     // ==================== 其他注册逻辑 ====================
@@ -76,6 +94,30 @@ public class TWCore {
     private static void cubeBlockPileInit(){
         MinecraftForge.EVENT_BUS.addListener(CubeBlockPileManager::onWorldStart);
         MinecraftForge.EVENT_BUS.addListener(CubeBlockPileManager::onServerStopping);
+    }
+
+    /**
+     * 方块体事件注册。
+     *
+     * @see org.twcore.api.blockvolume.BlockVolume
+     */
+    private static void blockVolumeInit(){
+        // 附加数据表需在模组初始化期间建立，先唤醒静态初始化
+        BlockVolumeAttachments.registerAll();
+        MinecraftForge.EVENT_BUS.addListener(TWCore::onChunkLoad);
+        MinecraftForge.EVENT_BUS.addListener(BlockVolumeAttachments::onChunkLoad);
+        MinecraftForge.EVENT_BUS.addListener(BlockVolumeAttachments::onChunkSave);
+    }
+
+    /**
+     * 区块加载时校验其中的方块体记录。
+     *
+     * @see BlockVolumeManager#onChunkLoad
+     */
+    private static void onChunkLoad(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel && event.getChunk() instanceof LevelChunk chunk) {
+            BlockVolumeManager.onChunkLoad(serverLevel, chunk);
+        }
     }
 
     /**
@@ -97,6 +139,6 @@ public class TWCore {
     }
 
     public static ResourceLocation createResourceLocation(String nameSpace, String path) {
-        return new ResourceLocation(nameSpace, path);
+        return ResourceLocation.fromNamespaceAndPath(nameSpace, path);
     }
 }

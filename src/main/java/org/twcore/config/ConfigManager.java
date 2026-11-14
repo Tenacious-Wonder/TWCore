@@ -9,11 +9,14 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.twcore.TWCore;
 import org.twcore.api.TwModManager;
+import org.twcore.api.config.ConfigInfluencer;
+import org.twcore.api.config.ConfigType;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -33,10 +36,10 @@ import java.util.function.Function;
  *
  * <h2>分端加载</h2>
  * <p>
- * 配置根据 {@link ConfigSide} 分为两类：
+ * 配置根据 {@link ConfigInfluencer.ConfigSide} 分为两类：
  * <ul>
- *   <li>{@link ConfigSide#COMMON} —— 双端通用配置，在双端注册完成后立即加载。</li>
- *   <li>{@link ConfigSide#CLIENT} —— 仅客户端配置，在客户端专属注册完成后加载。</li>
+ *   <li>{@link ConfigInfluencer.ConfigSide#COMMON} —— 双端通用配置，在双端注册完成后立即加载。</li>
+ *   <li>{@link ConfigInfluencer.ConfigSide#CLIENT} —— 仅客户端配置，在客户端专属注册完成后加载。</li>
  * </ul>
  * 外部需要分别在对应时机调用 {@link #loadCommon()} 和 {@link #loadClient()}。
  * {@code loadClient()} 仅在物理客户端调用。
@@ -66,7 +69,7 @@ import java.util.function.Function;
  *
  * @see ConfigType
  * @see ConfigInfluencer
- * @see ConfigSide
+ * @see ConfigInfluencer.ConfigSide
  */
 public final class ConfigManager {
     private static final Logger LOGGER = TWCore.LOGGER;
@@ -121,25 +124,25 @@ public final class ConfigManager {
     // ========== 分端加载阶段 ==========
 
     /**
-     * 加载所有 {@link ConfigSide#COMMON} 配置。
+     * 加载所有 {@link ConfigInfluencer.ConfigSide#COMMON} 配置。
      * 应在双端通用注册全部完成后调用。
      */
     public static synchronized void loadCommon() {
-        loadBySide(ConfigSide.COMMON);
+        loadBySide(ConfigInfluencer.ConfigSide.COMMON);
     }
 
     /**
-     * 加载所有 {@link ConfigSide#CLIENT} 配置。
+     * 加载所有 {@link ConfigInfluencer.ConfigSide#CLIENT} 配置。
      * 仅在物理客户端调用，应在客户端专属注册完成后执行。
      */
     public static synchronized void loadClient() {
-        loadBySide(ConfigSide.CLIENT);
+        loadBySide(ConfigInfluencer.ConfigSide.CLIENT);
     }
 
     /**
      * 遍历已注册条目，加载指定端的所有配置。
      */
-    private static void loadBySide(ConfigSide targetSide) {
+    private static void loadBySide(ConfigInfluencer.ConfigSide targetSide) {
         if (entries.isEmpty()) return;
         try {
             Files.createDirectories(BASE_DIR);
@@ -173,11 +176,7 @@ public final class ConfigManager {
                 .toList();
 
         // 3. 计算有效版本号 = 来源模组版本 + 所有有效影响器来源模组版本之和
-        int sourceVersion = TwModManager.IMPL.getRegisteredVersion(key.modId());
-        int influencerVersionSum = validInfluencers.stream()
-                .mapToInt(ConfigInfluencer::sourceModVersion)
-                .sum();
-        int effectiveVersion = sourceVersion + influencerVersionSum;
+        int effectiveVersion = computeEffectiveVersion(key);
 
         // 4. 调用默认值工厂生成最终默认值
         T finalDefault;
@@ -232,9 +231,11 @@ public final class ConfigManager {
             }
         }
 
-        // 6. 若加载失败（data 仍为 null），使用最终默认值覆写
+        // 6. 若加载失败（data 仍为 null），使用最终默认值覆写。
+        //    此时即将覆盖磁盘上的原文件，先备份，以免用户手改的配置丢失。
         if (data == null) {
             data = finalDefault;
+            backupExistingConfig(key);
         }
 
         // 7. 存入缓存并保存文件（确保文件版本与当前有效版本一致）
@@ -281,6 +282,41 @@ public final class ConfigManager {
     }
 
     /**
+     * 权威化读取一个已注册的配置数据。
+     * <p>
+     * 与 {@link #get(String, String)} 的宽松语义不同，本方法要求配置<b>必然</b>
+     * 可被读取：只要 (modId, name) 已注册，就保证返回非空数据。它是配置类型可读性的
+     * <b>权威入口</b>——传入的 {@link ConfigType} 既是查找依据，也是注册校验依据。
+     * </p>
+     * <p>
+     * 配置文件本质上是"注册后统一加载"的模型：{@code loadCommon()}/{@code loadClient()}
+     * 应在各端注册完成后被调用。若在加载前读取，本方法会显式抛错，把时序错误从
+     * 静默的 {@code null} 变成可定位的异常，而不是让调用方在错误时机拿到空数据。
+     * </p>
+     *
+     * @param modId 配置所属模组 ID
+     * @param type  配置元信息
+     * @param <T>   配置数据类型
+     * @return 已加载的配置数据，永不为 {@code null}
+     * @throws IllegalStateException 如果配置类型未注册，或已注册但尚未加载
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> T getRequired(String modId, ConfigType<T> type) {
+        ModConfigKey key = new ModConfigKey(modId, type.name());
+        if (!entries.containsKey(key)) {
+            throw new IllegalStateException("Config type not registered: " + modId + "/" + type.name());
+        }
+        Object data = dataCache.get(key);
+        if (data == null) {
+            throw new IllegalStateException(
+                    "Config type '" + modId + "/" + type.name() + "' is registered but not loaded yet. "
+                            + "Load it via loadCommon()/loadClient() before reading."
+            );
+        }
+        return (T) data;
+    }
+
+    /**
      * 更新配置，修改后自动保存到文件。
      *
      * @param modId      配置所属模组 ID
@@ -299,12 +335,7 @@ public final class ConfigManager {
         dataCache.put(key, newData);
 
         // 重新计算版本并保存
-        int sourceVersion = TwModManager.IMPL.getRegisteredVersion(modId);
-        int influencerSum = pendingInfluencers.getOrDefault(key, Collections.emptyList()).stream()
-                .filter(inf -> TwModManager.IMPL.isRegistered(inf.sourceModId()))
-                .mapToInt(ConfigInfluencer::sourceModVersion)
-                .sum();
-        saveConfig(key, newData, sourceVersion + influencerSum);
+        saveConfig(key, newData, computeEffectiveVersion(key));
     }
 
     // ========== 工具方法 ==========
@@ -316,6 +347,48 @@ public final class ConfigManager {
             JsonObject wrapper = new JsonObject();
             wrapper.add("value", json);
             return wrapper;
+        }
+    }
+
+    /**
+     * 计算配置当前的有效版本号。
+     * <p>
+     * 有效版本 = 配置所属模组版本 + 所有<b>来源模组已注册</b>的影响器版本之和。
+     * 加载与更新共用同一逻辑，避免两处各自计算导致不一致。
+     * </p>
+     *
+     * @param key 配置键
+     * @return 该配置当前的有效版本号
+     */
+    private static int computeEffectiveVersion(ModConfigKey key) {
+        int sourceVersion = TwModManager.IMPL.getRegisteredVersion(key.modId());
+        int influencerVersionSum = pendingInfluencers.getOrDefault(key, Collections.emptyList()).stream()
+                .filter(inf -> TwModManager.IMPL.isRegistered(inf.sourceModId()))
+                .mapToInt(ConfigInfluencer::sourceModVersion)
+                .sum();
+        return sourceVersion + influencerVersionSum;
+    }
+
+    /**
+     * 在覆写磁盘上的配置原文件前，备份现有内容为 {@code .bak}。
+     * <p>
+     * 仅用于"加载失败后回退默认值"这一覆盖场景，避免用户已手改的配置
+     * 在默认值覆盖时被永久丢失。常规更新保存不会触发备份。
+     * </p>
+     *
+     * @param key 配置键
+     */
+    private static void backupExistingConfig(ModConfigKey key) {
+        Path file = BASE_DIR.resolve(key.modId()).resolve(key.configName() + ".json");
+        if (!Files.exists(file)) {
+            return;
+        }
+        Path backup = BASE_DIR.resolve(key.modId()).resolve(key.configName() + ".json.bak");
+        try {
+            Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.warn("Config '{}' failed to load; original backed up to '{}'", key, backup.getFileName());
+        } catch (IOException e) {
+            LOGGER.error("Failed to backup original config '{}' before override", key, e);
         }
     }
 }

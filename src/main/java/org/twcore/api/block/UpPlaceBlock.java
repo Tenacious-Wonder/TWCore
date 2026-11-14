@@ -21,13 +21,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 可放置物品的方块基类，提供统一的物品放置和取出交互机制。
+ * <h1>可放置物品的方块</h1>
  * <p>
  * 该方块通过与实现{@link Container}接口的方块实体配合，允许玩家在方块上放置和取出物品。
  * 支持自定义放置和取出条件、音效以及物品的视觉表现。
  * </p>
  *
  * @see UpPlaceBlockEntity
+ * @see UpSounds
  */
 public abstract class UpPlaceBlock extends BaseEntityBlock {
     /**
@@ -45,10 +46,7 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
     }
 
     /**
-     * 当方块被替换或破坏时，将方块实体中的库存物品掉落出来
-     * <p>
-     * 确保方块被破坏时不会丢失其中的物品。
-     * </p>
+     * 方块被替换或破坏时，把方块实体库存中的物品掉落出来，避免物品凭空消失。
      */
     @Override
     public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
@@ -63,11 +61,9 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
     }
 
     /**
-     * 获取方块的轮廓形状，合并基础形状与容器中物品的形状
-     * <p>
-     * 当方块实体中有物品时，轮廓形状会是基础形状和物品形状的并集，
-     * 这样可以正确显示物品在方块上的视觉表现。
-     * </p>
+     * 获取方块的轮廓形状：基础形状与方块上物品形状的并集。
+     *
+     * <p>这样放置上去的物品才能正确参与碰撞与选中轮廓。</p>
      */
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
@@ -82,19 +78,25 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
     }
 
     /**
-     * 获取方块的基准轮廓形状
-     * <p>
-     * 子类必须实现此方法来定义方块本身的基本碰撞体积。
-     * </p>
+     * 获取方块的基准轮廓形状。
      *
-     * @param state 当前方块状态
-     * @param world 方块所在的世界
-     * @param pos 方块位置
+     * <p>子类必须实现此方法来定义方块本身的基本形状，物品形状会在此基础上叠加。</p>
+     *
+     * @param state   当前方块状态
+     * @param world   方块所在的世界
+     * @param pos     方块位置
      * @param context 形状计算上下文
      * @return 方块的基准轮廓形状
      */
     public abstract VoxelShape getBaseShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context);
 
+    /**
+     * 处理玩家右键交互：先尝试取出方块上的物品，再尝试把手中物品放上去。
+     *
+     * <p>取出与放置能否进行分别由 {@link #canFetched(UpPlaceBlockEntity, ItemStack)} 与
+     * {@link #canPlace(UpPlaceBlockEntity, ItemStack)} 判定；两者都不可行时返回
+     * {@link ActionResult#FAIL}。</p>
+     */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack handStack = player.getItemInHand(hand);
@@ -124,28 +126,26 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
     }
 
     /**
-     * 检查当前条件下是否可以执行取出操作
-     * <p>
-     * 子类必须实现此方法来确定取出操作的触发条件，
-     * 例如：手中是否持有特定工具、方块中是否有物品等。
-     * </p>
+     * 检查当前条件下是否可以执行取出操作。
+     *
+     * <p>子类必须实现此方法来确定取出操作的触发条件，例如手中是否持有特定工具、
+     * 方块上是否有物品等。</p>
      *
      * @param blockEntity 目标方块实体
-     * @param handStack 玩家手中的物品堆栈
-     * @return 如果可以取出物品返回true，否则返回false
+     * @param handStack   玩家手中的物品堆栈
+     * @return 如果可以取出物品则返回 true
      */
     public abstract boolean canFetched(UpPlaceBlockEntity blockEntity, ItemStack handStack);
 
     /**
-     * 检查当前条件下是否可以执行放置操作
-     * <p>
-     * 子类必须实现此方法来确定放置操作的触发条件，
-     * 例如：手中物品是否有效、方块是否有空位等。
-     * </p>
+     * 检查当前条件下是否可以执行放置操作。
+     *
+     * <p>子类必须实现此方法来确定放置操作的触发条件，例如手中物品是否有效、
+     * 方块上是否还有空位等。</p>
      *
      * @param blockEntity 目标方块实体
-     * @param handStack 玩家手中的物品堆栈
-     * @return 如果可以放置物品返回true，否则返回false
+     * @param handStack   玩家手中的物品堆栈
+     * @return 如果可以放置物品则返回 true
      */
     public abstract boolean canPlace(UpPlaceBlockEntity blockEntity, ItemStack handStack);
 
@@ -156,7 +156,7 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
      * <ul>
      *     <li><b>空音效 {@link #EMPTY}</b>：完全不播放任何声音。</li>
      *     <li><b>动态物品音效 {@link #DYNAMIC}</b>：根据交互的物品类型自动决定声音。
-     *         此时记录中的 {@code placeSound} 和 {@code fetchSound} 仅作为动态获取失败时的兜底值（默认为石头声音）。</li>
+     *         此时记录中的 {@code placeSound} 和 {@code fetchSound} 仅作为动态获取失败时的兜底值。</li>
      *     <li><b>固定音效</b>：通过构造方法直接指定一个固定的 {@link SoundEvent}，播放时不再动态计算。</li>
      * </ul>
      *
@@ -165,7 +165,7 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
      */
     public record UpSounds(SoundEvent placeSound, SoundEvent fetchSound) {
 
-        /** 空音效：不播放任何声音 */
+        /** 空音效：不播放任何声音。 */
         public static final UpSounds EMPTY = new UpSounds(null, null);
 
         /**
@@ -183,7 +183,7 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
          *
          * @param world        当前世界
          * @param pos          播放位置
-         * @param isPlaceSound true 播放放置音效，false 播放取出音效
+         * @param isPlaceSound {@code true} 播放放置音效，{@code false} 播放取出音效
          */
         public void playSound(Level world, BlockPos pos, boolean isPlaceSound) {
             if (isPlaceSound) {

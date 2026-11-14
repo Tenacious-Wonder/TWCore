@@ -26,7 +26,7 @@ import org.twcore.api.sound.Item2BlockSounds;
 import java.util.List;
 
 /**
- * 放置物品方块实体基类，用于管理方块上的物品放置和取出功能。
+ * <h1>可放置物品的方块实体</h1>
  * <p>
  * 该实体实现了{@link Container}接口，支持物品的存储和管理，并提供了一套完整的物品放置和取出机制。
  * 子类需要实现特定的物品验证、形状计算和交互逻辑。
@@ -40,6 +40,14 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
      */
     protected NonNullList<ItemStack> inventory;
 
+    /**
+     * 创建方块实体。
+     *
+     * @param type          方块实体类型
+     * @param pos           方块位置
+     * @param state         方块状态
+     * @param inventorySize 库存槽位数量
+     */
     public UpPlaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int inventorySize) {
         super(type, pos, state);
         this.inventory = NonNullList.withSize(inventorySize, ItemStack.EMPTY);
@@ -134,13 +142,12 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
 
     /**
      * 获取容器中物品的碰撞形状。
-     * <p>
-     * 该方法用于计算物品在方块世界中的视觉表现和碰撞体积。
-     * </p>
      *
-     * @param state 当前方块状态
-     * @param world 方块所在的世界
-     * @param pos 方块位置
+     * <p>方块上的物品要参与碰撞与选中轮廓计算，形状由子类按物品给出。</p>
+     *
+     * @param state   当前方块状态
+     * @param world   方块所在的世界
+     * @param pos     方块位置
      * @param context 形状计算上下文
      * @return 物品的碰撞形状
      */
@@ -150,7 +157,7 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
      * 验证物品是否可以放入该方块实体的物品栏。
      *
      * @param stack 待验证的物品堆栈
-     * @return 如果可以放入返回true，否则返回false
+     * @return 如果可以放入则返回 true
      */
     public abstract boolean isValidItem(ItemStack stack);
 
@@ -179,18 +186,16 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
 
     /**
      * 当物品成功取出时调用的回调方法。
-     * <p>
-     * 默认实现会播放取出音效。子类可以重写此方法来添加自定义逻辑，
-     * 如播放粒子效果、执行特殊操作等。如果重写此方法，请确保根据需要
-     * 调用父类方法以保持默认的音效行为。
-     * </p>
      *
-     * @param state 当前方块状态
-     * @param world 方块所在的世界
-     * @param pos 方块位置
-     * @param player 执行取出操作的玩家
-     * @param hand 玩家使用的手
-     * @param hit 方块击中结果
+     * <p>默认实现会播放取出音效。子类可以重写此方法来添加自定义逻辑，
+     * 如播放粒子效果、执行特殊操作等；如果重写，请根据需要调用父类方法以保留默认音效。</p>
+     *
+     * @param state       当前方块状态
+     * @param world       方块所在的世界
+     * @param pos         方块位置
+     * @param player      执行取出操作的玩家
+     * @param hand        玩家使用的手
+     * @param hit         方块击中结果
      * @param fetchStacks 此次取出操作获得的所有物品堆栈
      */
     public void onFetch(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, List<ItemStack> fetchStacks) {
@@ -199,11 +204,10 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
 
     /**
      * 当物品成功放置时调用的回调方法。
-     * <p>
-     * 默认实现会播放放置音效并消耗玩家手中1个物品（创造模式除外）。
-     * 子类可以重写此方法来添加自定义逻辑。如果重写此方法，请确保根据需要
-     * 调用父类方法以保持默认的音效和物品消耗行为。
-     * </p>
+     *
+     * <p>默认实现会播放放置音效并消耗玩家手中 1 个物品（创造模式除外）。
+     * 子类可以重写此方法来添加自定义逻辑；如果重写，请根据需要调用父类方法以保留
+     * 默认的音效与物品消耗行为。</p>
      *
      * @param state      当前方块状态
      * @param world      方块所在的世界
@@ -212,7 +216,7 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
      * @param hand       玩家使用的手
      * @param hit        方块击中结果
      * @param placeStack 放置的物品堆栈
-     * @param itemStacks 操作影响的物品堆栈，一般是长度1的placeStack列表
+     * @param itemStacks 操作影响的物品堆栈，一般是长度为 1 的 placeStack 列表
      */
     public void onPlace(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, ItemStack placeStack, List<ItemStack> itemStacks) {
         playSound(world, pos, placeStack, true);
@@ -224,13 +228,19 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
 
     /**
      * 统一的音效播放入口。
-     * <p>
-     * 根据方块上绑定的 {@link UpPlaceBlock.UpSounds} 决定播放策略：
+     *
+     * <p>根据方块上绑定的 {@link UpPlaceBlock.UpSounds} 决定播放策略：</p>
+     * <ul>
+     *     <li>{@link UpPlaceBlock.UpSounds#EMPTY} —— 完全不播放；</li>
+     *     <li>{@link UpPlaceBlock.UpSounds#DYNAMIC} —— 交由 {@link #getDynamicPlaceSound} 按物品推断，
+     *         推断不出则静默；</li>
+     *     <li>固定音效 —— 播放配置中指定的音效。</li>
+     * </ul>
      *
      * @param world        当前世界
      * @param pos          播放位置
      * @param stack        交互的物品堆栈（用于动态声音获取）
-     * @param isPlaceSound true 为放置音效，false 为取出音效
+     * @param isPlaceSound {@code true} 为放置音效，{@code false} 为取出音效
      * @see UpPlaceBlock.UpSounds
      */
     protected void playSound(Level world, BlockPos pos, ItemStack stack, boolean isPlaceSound) {
@@ -264,8 +274,8 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
      * 子类可以重写此方法以实现完全自定义的动态音效选择逻辑。
      *
      * @param stack        被交互的物品堆栈
-     * @param isPlaceSound true 请求放置音效，false 请求取出音效
-     * @return 要播放的 {@link SoundEvent}，返回 {@code null} 则不播放任何声音
+     * @param isPlaceSound {@code true} 请求放置音效，{@code false} 请求取出音效
+     * @return 要播放的 {@link SoundEvent}；返回 {@code null} 则不播放任何声音
      */
     protected SoundEvent getDynamicPlaceSound(ItemStack stack, boolean isPlaceSound) {
         SoundType soundGroup = Item2BlockSounds.getSoundGroup(stack);
@@ -276,7 +286,7 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
     /**
      * 获取容器中的第一个物品的类型。
      *
-     * @return 容器中第一个物品的类型，如果容器为空则返回null
+     * @return 容器中第一个物品的类型；如果容器为空则返回 {@code null}
      */
     public Item getContentItem() {
         ItemStack contentStack = this.getItem(0);
@@ -285,11 +295,10 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
 
     /**
      * 检查容器是否已满。
-     * <p>
-     * 容器已满的条件是所有槽位都有物品且每个物品都达到了最大堆叠数量。
-     * </p>
      *
-     * @return 如果容器已满返回true，否则返回false
+     * <p>容器已满的条件是所有槽位都有物品，且每个物品都达到了最大堆叠数量。</p>
+     *
+     * @return 如果容器已满则返回 true
      */
     public boolean isFull() {
         for (int i = 0; i < this.getContainerSize(); i++) {
@@ -314,9 +323,8 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
 
     /**
      * 同步方块实体数据到客户端。
-     * <p>
-     * 当方块实体数据发生变化时调用此方法，确保客户端能够及时更新显示。
-     * </p>
+     *
+     * <p>方块实体数据发生变化时调用，确保附近客户端能及时收到更新。</p>
      */
     public void sync() {
         if (this.level != null && !this.level.isClientSide) {
@@ -325,10 +333,10 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
     }
 
     /**
-     * 表示一次操作和取出的结果。
+     * 一次放置或取出操作的结果。
      *
-     * @param opsStacks 操作的物品堆栈列表
-     * @param result 操作的结果
+     * @param opsStacks 本次操作涉及的物品堆栈
+     * @param result    操作对应的交互结果
      */
     public record Result(List<ItemStack> opsStacks, InteractionResult result) {
         public static Result of(List<ItemStack> opsStacks, InteractionResult result) {
@@ -343,6 +351,11 @@ public abstract class UpPlaceBlockEntity extends BlockEntity implements Containe
             return new Result(List.of(stack), result);
         }
 
+        /**
+         * 判断操作是否被接受（成功）。
+         *
+         * @return 如果交互结果被接受则返回 {@code true}
+         */
         public boolean isAccepted() {
             return result.consumesAction();
         }

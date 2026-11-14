@@ -2,10 +2,13 @@
   "required": true,
   "minVersion": "0.8",
   "package": "org.twcore.mixin",
-  "compatibilityLevel": "JAVA_8",
+  "compatibilityLevel": "JAVA_17",
   "refmap": "tw_core.refmap.json",
   "mixins": [
-    "ServerPlayerInteractionManagerMixin"
+    "ChunkRegionMixin",
+    "ProjectileEntityMixin",
+    "ServerPlayerInteractionManagerMixin",
+    "WorldMixin"
   ],
   "injectors": {
     "defaultRequire": 1
