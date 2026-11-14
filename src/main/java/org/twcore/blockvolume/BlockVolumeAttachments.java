@@ -68,6 +68,23 @@ public final class BlockVolumeAttachments {
 		}
 	}
 
+	/**
+	 * 把记录从生成中的区块交给升级后的正式区块。
+	 *
+	 * <p>世界生成写入的是 {@link net.minecraft.world.level.chunk.ProtoChunk}，区块达到完整状态后由
+	 * 游戏另建一个 {@link net.minecraft.world.level.chunk.LevelChunk} 接管内容——两者是不同对象，
+	 * 记录必须显式搬运，否则生成阶段产生的方块体会在区块升级时丢失。</p>
+	 *
+	 * @param from 生成中的区块
+	 * @param to   接管内容的正式区块
+	 */
+	public static void transfer(ChunkAccess from, ChunkAccess to) {
+		BlockVolumeChunkData data = DATA.remove(from);
+		if (data != null && !data.isEmpty()) {
+			DATA.put(to, data);
+		}
+	}
+
 	// ==================== 持久化 ====================
 
 	/**

@@ -6,6 +6,7 @@
   "refmap": "tw_core.refmap.json",
   "mixins": [
     "ChunkRegionMixin",
+    "LevelChunkTransferMixin",
     "ProjectileEntityMixin",
     "ServerPlayerInteractionManagerMixin",
     "WorldMixin"
