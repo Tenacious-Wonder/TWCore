@@ -94,28 +94,23 @@ public final class BlockVolumeManager {
 	 * 把方块体的记录写入单个区块（幂等：同主方块位置的旧记录被替换）。
 	 */
 	public static void writeVolumeToChunk(ChunkAccess chunk, BlockVolume volume) {
-		BlockVolumeChunkData current = BlockVolumeAttachments.getOrEmpty(chunk);
-		List<BlockVolume> list = new ArrayList<>(current.volumes());
-		list.removeIf(v -> v.masterPos().equals(volume.masterPos()));
-		list.add(volume);
-		BlockVolumeAttachments.set(chunk, new BlockVolumeChunkData(list));
+		BlockVolumeAttachments.mutate(chunk, current -> {
+			List<BlockVolume> list = new ArrayList<>(current.volumes());
+			list.removeIf(v -> v.masterPos().equals(volume.masterPos()));
+			list.add(volume);
+			return new BlockVolumeChunkData(list);
+		});
 	}
 
 	/**
 	 * 从单个区块清除方块体的记录。
 	 */
 	public static void removeVolumeFromChunk(ChunkAccess chunk, BlockVolume volume) {
-		BlockVolumeChunkData current = BlockVolumeAttachments.get(chunk);
-		if (current == null || current.isEmpty()) {
-			return;
-		}
-		List<BlockVolume> list = new ArrayList<>(current.volumes());
-		list.removeIf(v -> v.masterPos().equals(volume.masterPos()));
-		if (list.isEmpty()) {
-			BlockVolumeAttachments.set(chunk, null);
-		} else {
-			BlockVolumeAttachments.set(chunk, new BlockVolumeChunkData(list));
-		}
+		BlockVolumeAttachments.mutate(chunk, current -> {
+			List<BlockVolume> list = new ArrayList<>(current.volumes());
+			list.removeIf(v -> v.masterPos().equals(volume.masterPos()));
+			return list.isEmpty() ? null : new BlockVolumeChunkData(list);
+		});
 	}
 
 	/**

@@ -24,8 +24,28 @@ public class ContainerTypes {
                     .setBaseCapacity(3)
                     .setUseSound(() -> SoundEvents.BUCKET_EMPTY)));
 
-    private static <T extends ContainerType> RegistryObject<T> register(String name, java.util.function.Supplier<T> supplier) {
+    /**
+     * Register a custom container type through Forge's deferred registry. This is the Forge
+     * counterpart of Fabric's {@code registerContainerType(String, ContainerType)} helper.
+     * Forge's deferred registry requires {@link RegistryObject} handles and Supplier-based
+     * construction; unlike Fabric, these Forge declarations (including BOWL/POTION/BUCKET)
+     * therefore expose RegistryObject values. This is an intentional loader API difference,
+     * not source-compatible shared API. Call {@code get()} only after registry resolution.
+     */
+    public static <T extends ContainerType> RegistryObject<T> registerContainerType(
+            String name, java.util.function.Supplier<T> supplier) {
         return CONTAINER_TYPE.register(name, supplier);
+    }
+
+    /** Register an already-constructed container type, preserving the Fabric helper signature. */
+    public static <T extends ContainerType> RegistryObject<T> registerContainerType(String name, T containerType) {
+        java.util.Objects.requireNonNull(containerType, "Container type cannot be null");
+        return registerContainerType(name, (java.util.function.Supplier<T>) () -> containerType);
+    }
+
+    private static <T extends ContainerType> RegistryObject<T> register(
+            String name, java.util.function.Supplier<T> supplier) {
+        return registerContainerType(name, supplier);
     }
 
     public static void registerAll(IEventBus modBus) {

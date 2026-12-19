@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.twcore.api.blockvolume.BlockVolume;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 附加在一个区块上的方块体数据集合。
@@ -17,6 +18,11 @@ import java.util.List;
  * @param volumes 覆盖该区块的方块体列表，可能为空
  */
 public record BlockVolumeChunkData(List<BlockVolume> volumes) {
+
+	/** Keep the chunk snapshot immutable after construction; callers often pass mutable working lists. */
+	public BlockVolumeChunkData {
+		volumes = List.copyOf(Objects.requireNonNull(volumes, "volumes"));
+	}
 
 	/** 该记录的编解码器，用于附加数据的持久化。 */
 	public static final Codec<BlockVolumeChunkData> CODEC = RecordCodecBuilder.create(instance -> instance.group(

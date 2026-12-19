@@ -24,6 +24,8 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew build
+      - name: run Forge GameTests
+        run: ./gradlew runGameTestServer
       - name: capture build artifacts
         uses: actions/upload-artifact@v4
         with:

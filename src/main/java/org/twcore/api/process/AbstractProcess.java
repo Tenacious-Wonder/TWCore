@@ -71,7 +71,7 @@ import java.util.Map;
  *     // 方块实体持有流程实例
  *     private final MyProcess process = new MyProcess();
  *
- *     public ActionResult onUse(PlayerEntity player, Hand hand, BlockHitResult hit) {
+ *     public InteractionResult use(Player player, InteractionHand hand, BlockHitResult hit) {
  *         // 委托给流程执行
  *         return process.executeStep(this, getCachedState(), level, pos, player, hand, hit);
  *     }

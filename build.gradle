@@ -219,3 +219,16 @@ tasks.named('jar', Jar).configure {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
+
+// Forge's GameTestServer resolves loose .snbt templates from the game directory's
+// gameteststructures folder. The normal resource pipeline does not expose .snbt
+// there, so stage the template automatically for every Gradle GameTestServer run.
+def prepareBlockVolumeGameTestStructures = tasks.register('prepareBlockVolumeGameTestStructures', Copy) {
+    from(layout.projectDirectory.file('src/main/resources/data/tw_core/structures/blockvolumegametests.empty.snbt'))
+    into(layout.projectDirectory.dir('run/gameteststructures'))
+    outputs.file(layout.projectDirectory.file('run/gameteststructures/blockvolumegametests.empty.snbt'))
+}
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    dependsOn(prepareBlockVolumeGameTestStructures)
+}

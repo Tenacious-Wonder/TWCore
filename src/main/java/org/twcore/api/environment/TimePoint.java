@@ -36,7 +36,7 @@ public interface TimePoint extends Comparable<TimePoint> {
     /**
      * 使用世界总刻数创建一个时刻。
      *
-     * @param totalTicks 世界总刻数（通常来自 {@code Level.getTimeOfDay()}）
+     * @param totalTicks 世界总刻数（通常来自 {@code Level.getDayTime()}）
      * @return 一个新的 {@code TimePoint} 实例
      */
     static TimePoint of(long totalTicks) {

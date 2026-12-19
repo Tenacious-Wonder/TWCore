@@ -14,8 +14,8 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
  * <p>
  * Fabric 端的注入点在护甲与状态效果结算<b>之后</b>、吸收（金心）抵扣<b>之前</b>；
  * Forge 的 {@code LivingHurtEvent} 在护甲结算<b>之前</b>触发。因此订阅方在 Forge 上看到的是
- * 减伤前的数值，{@code adjust} / {@code scale} 作用在这个数值上——这是加载器固有差异，
- * 使用绝对数值（{@code set}）时两端行为一致。
+ * 减伤前的数值，所有修改（包括 {@code set}）仍会经过后续护甲与状态效果结算；Fabric 的修改值则
+ * 不再经过这一步。两端的相对修改与绝对修改都会因此产生不同的最终掉血量，这是加载器事件时机差异。
  * </p>
  */
 public final class PlayerDamageHandler {

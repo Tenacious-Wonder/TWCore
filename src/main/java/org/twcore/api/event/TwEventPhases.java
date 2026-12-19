@@ -36,7 +36,8 @@ public final class TwEventPhases {
     /**
      * 默认阶段：注册时不指定阶段即使用本阶段。
      */
-    public static final ResourceLocation NORMAL = ResourceLocation.fromNamespaceAndPath("tw_core", "normal");
+    // Keep the identifier used by Fabric API's Event.DEFAULT_PHASE so phase IDs match cross-loader.
+    public static final ResourceLocation NORMAL = ResourceLocation.fromNamespaceAndPath("fabric", "default");
 
     /**
      * 晚于默认阶段执行。

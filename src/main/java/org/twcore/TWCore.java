@@ -5,6 +5,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraft.world.level.ChunkPos;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -34,6 +40,12 @@ import org.twcore.registry.RegistryInit;
 
 @Mod(TWCore.MOD_ID)
 public class TWCore {
+    /** Chunk load callbacks can run before the proto-to-full future completes. */
+    private static final ConcurrentLinkedQueue<PendingBlockVolumeChunk> PENDING_BLOCK_VOLUME_CHUNKS = new ConcurrentLinkedQueue<>();
+    private static final Set<PendingBlockVolumeChunk> QUEUED_BLOCK_VOLUME_CHUNKS = ConcurrentHashMap.newKeySet();
+
+    private record PendingBlockVolumeChunk(ServerLevel level, ChunkPos pos) { }
+
     public static final String MOD_ID = "tw_core";
     public static final Logger LOGGER = LoggerFactory.getLogger("TW's Core");
 
@@ -43,6 +55,10 @@ public class TWCore {
         modEventBus.addListener(this::onClientSetup);
 
         RegistryInit.init(modEventBus);
+        modEventBus.addListener(BlockVolumeAttachments::registerCapability);
+        MinecraftForge.EVENT_BUS.addGenericListener(LevelChunk.class, BlockVolumeAttachments::attach);
+        MinecraftForge.EVENT_BUS.addListener(BlockVolumeAttachments::onLegacyChunkDataLoad);
+        MinecraftForge.EVENT_BUS.addListener(BlockVolumeAttachments::onLegacyChunkDataSave);
         register();
         blockVolumeInit();
         cubeBlockPileInit();
@@ -105,8 +121,8 @@ public class TWCore {
         // 附加数据表需在模组初始化期间建立，先唤醒静态初始化
         BlockVolumeAttachments.registerAll();
         MinecraftForge.EVENT_BUS.addListener(TWCore::onChunkLoad);
-        MinecraftForge.EVENT_BUS.addListener(BlockVolumeAttachments::onChunkLoad);
-        MinecraftForge.EVENT_BUS.addListener(BlockVolumeAttachments::onChunkSave);
+        MinecraftForge.EVENT_BUS.addListener(TWCore::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(TWCore::onServerStopped);
     }
 
     /**
@@ -115,9 +131,44 @@ public class TWCore {
      * @see BlockVolumeManager#onChunkLoad
      */
     private static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel && event.getChunk() instanceof LevelChunk chunk) {
-            BlockVolumeManager.onChunkLoad(serverLevel, chunk);
+        if (!(event.getLevel() instanceof ServerLevel serverLevel) || !(event.getChunk() instanceof LevelChunk chunk)) {
+            return;
         }
+        // Do not inspect blocks, query other chunks, or mutate registrations from inside
+        // ChunkEvent.Load: Forge fires this while the proto-to-full future is still completing.
+        PendingBlockVolumeChunk pending = new PendingBlockVolumeChunk(serverLevel, chunk.getPos());
+        if (QUEUED_BLOCK_VOLUME_CHUNKS.add(pending)) {
+            PENDING_BLOCK_VOLUME_CHUNKS.add(pending);
+        }
+    }
+
+    /**
+     * Drain only at END phase. Unlike EventLoop.execute/tell, this is guaranteed not to run
+     * inline on the ChunkEvent.Load stack; the current server tick has returned from chunk
+     * future completion before this callback processes the queued work.
+     */
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        PendingBlockVolumeChunk pending;
+        while ((pending = PENDING_BLOCK_VOLUME_CHUNKS.poll()) != null) {
+            QUEUED_BLOCK_VOLUME_CHUNKS.remove(pending);
+            ServerLevel level = pending.level();
+            LevelChunk loaded = level.getChunkSource().getChunkNow(pending.pos().x, pending.pos().z);
+            if (loaded == null) {
+                // It unloaded before the deferred task ran. A future load event will enqueue it again.
+                continue;
+            }
+            BlockVolumeAttachments.migrateLegacyData(loaded);
+            BlockVolumeManager.onChunkLoad(level, loaded);
+        }
+    }
+
+    /** Drop queued chunk references when a server stops, preventing old worlds being retained. */
+    private static void onServerStopped(ServerStoppedEvent event) {
+        PENDING_BLOCK_VOLUME_CHUNKS.clear();
+        QUEUED_BLOCK_VOLUME_CHUNKS.clear();
     }
 
     /**

@@ -30,18 +30,18 @@ import java.util.function.Function;
  * <h2>使用方法</h2>
  * <pre>{@code
  * // 注册特定物品到声音组的映射（最高优先级）
- * Item2BlockSounds.registerMapping(Items.STICK, BlockSoundGroup.WOOD);
+ * Item2BlockSounds.registerMapping(Items.STICK, SoundType.WOOD);
  *
  * // 注册自定义解析器（用于处理特殊物品）
  * Item2BlockSounds.registerParser(stack -> {
- *     if (stack.isOf(Items.DIAMOND)) {
- *         return Optional.of(BlockSoundGroup.METAL);
+ *     if (stack.is(Items.DIAMOND)) {
+ *         return Optional.of(SoundType.METAL);
  *     }
  *     return Optional.empty();
  * });
  *
  * // 获取声音组
- * BlockSoundGroup group = Item2BlockSounds.getSoundGroup(stack);
+ * SoundType group = Item2BlockSounds.getSoundGroup(stack);
  * SoundEvent placeSound = group.getPlaceSound();
  * }</pre>
  *

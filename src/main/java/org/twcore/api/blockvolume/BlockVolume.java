@@ -31,7 +31,7 @@ import org.twcore.blockvolume.BlockVolumeManager;
  *   <li>{@link BlockVolumeManager} —— 结构集合的管理：注册、查询与持久化（区块附加数据为唯一事实来源）。</li>
  *   <li>{@code BlockVolumeDecomposer} —— 纯算法：把真实世界的方块重新拆分成若干完整方块体、判定合并。</li>
  *   <li>{@code BlockVolumeEvents} —— 事件处理：把方块变化翻译成结构维护（由 mixin 注入
- *       {@code World.setBlockState} / {@code ChunkRegion.setBlockState} 自动驱动）。</li>
+ *       {@code Level.setBlock} / {@code WorldGenRegion.setBlock} 自动驱动）。</li>
  * </ul>
  *
  * <h2>生命周期</h2>
@@ -92,7 +92,11 @@ public interface BlockVolume {
     /** 最大方块体尺寸限制（每条轴）。 */
     int MAX_SIZE = 100;
 
-    /** 持久化编解码器，用于区块附加数据的序列化。 */
+    /**
+     * 持久化编解码器，用于区块附加数据的序列化。其字段为 {@code baseBlock} 与 {@code range}。
+     * 注意：此 Codec 格式与 {@link #toNbt()} / {@link #fromNbt(CompoundTag)} 的客户端快照格式
+     * 不同，二者不可交叉读取或互换；持久化数据必须通过本 Codec 编解码。
+     */
     Codec<BlockVolume> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BuiltInRegistries.BLOCK.byNameCodec().fieldOf("baseBlock").forGetter(BlockVolume::baseBlock),
             BlockRange.CODEC.fieldOf("range").forGetter(BlockVolume::range)
@@ -116,7 +120,7 @@ public interface BlockVolume {
     /**
      * 从 NBT 快照恢复方块体（客户端显示用）。方块体不持世界，因此无需世界参数。
      *
-     * @param nbt 由 {@link #toNbt()} 写出的快照
+     * @param nbt 由 {@link #toNbt()} 写出的客户端快照（与 {@link #CODEC} 格式不兼容）
      * @return 方块体实例；反序列化失败时返回 {@code null}
      * @since 1.0.4
      */

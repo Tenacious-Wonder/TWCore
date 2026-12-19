@@ -1,9 +1,12 @@
 package org.twcore.blockvolume;
 
 import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.twcore.testutil.MinecraftTestBootstrap;
 import org.twcore.blockvolume.BlockVolumeDecomposer.Box;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,7 +25,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class BlockVolumeDecomposerTest {
 
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        MinecraftTestBootstrap.initialize();
+    }
+
 	private static final int MAX_SIZE = 100;
+
+	@Test
+	void chunkDataTakesAnImmutableSnapshotOfItsInputList() {
+		List<org.twcore.api.blockvolume.BlockVolume> mutable = new ArrayList<>();
+		BlockVolumeChunkData snapshot = new BlockVolumeChunkData(mutable);
+		mutable.clear();
+		assertTrue(snapshot.volumes().isEmpty());
+		org.junit.jupiter.api.Assertions.assertThrows(UnsupportedOperationException.class,
+				() -> snapshot.volumes().clear());
+	}
 
 	// ==================== 拆解 ====================
 

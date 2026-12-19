@@ -6,6 +6,9 @@
 - 新增事件阶段标识：订阅方可指定执行阶段（HIGHEST / HIGH / NORMAL / LOW / LOWEST）控制先后
 - 新增攻击伤害判据 CombatDamageFilter：判断一次伤害是否属于被攻击
 - 对齐 1.20.1 Fabric 主分支的 1.0.5 内容，并完成 Forge 端适配
+- 加固 Forge 方块体区块附加数据生命周期：ProtoChunk 升级迁移、Capability 持久化、旧版根 NBT 兼容与不可解码数据保留
+- 对同一 masterPos 的冲突旧记录采取保留策略，避免迁移时静默覆盖或丢弃结构数据
+- 新增方块体数据合并、跨区块覆盖、事件阶段与 Forge GameTest 测试用例
 
 ---
 
@@ -28,3 +31,11 @@
 - 顶部标题必须与 gradle.properties 的 mod_version 一致；新增版本时把新段落插到文件顶部。
 - 提取逻辑遇到本注释上方的 --- 即停止，因此每个版本段落后面都要保留这一行。
 -->
+
+## Round 6 – deferred Forge chunk-load reconciliation
+- `ChunkEvent.Load` now only queues the dimension/chunk position.
+- Migration and integrity reconciliation run during `ServerTickEvent` END phase, not on the proto-to-full future callback stack.
+- Deferred tasks use `getChunkNow`; chunks unloaded before execution are skipped.
+- Added `tools/verify-persistent-gametest.ps1` to run GameTest twice without cleaning the run directory.
+- Requires independent Forge runtime validation; no claim of build or GameTest success is made here.
+\n## Round 8 - TwEvent Fabric semantic alignment\n- Fixed stale unknown-phase assertion in TwEventTest.\n- Changed cyclic phase ordering from exception/rejection to warning plus deterministic best-effort ordering.\n- Added the missing round7 API alignment and audit document.\n

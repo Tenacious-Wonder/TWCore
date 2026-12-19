@@ -32,3 +32,29 @@ We've intentionally kept "TW's Decorative Foods" completely independent. It need
 ---
 
 > In short, TW's Core was never meant to be a barrier. It's simply a foundation we're carefully laying down, so the world of Tenacious Wonder feels more complete, and no single mod has to shine alone.
+---
+
+## Forge 1.20.1 development verification
+
+On Windows, run the consolidated verification script from the project root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\verify-forge-alignment.ps1
+```
+
+The script uses Java 17 for the current PowerShell process, then runs the JUnit suite, the full Forge build, and the Forge GameTest server. It writes `build/alignment-verification/verification.log` and `verification-summary.json` with task exit codes, test totals, and generated JAR metadata. It does not change the machine-wide `JAVA_HOME` setting.
+
+## Deferred BlockVolume chunk-load reconciliation (round 6)
+
+Forge `ChunkEvent.Load` can fire while the proto-to-full chunk future is still being
+completed. BlockVolume migration and integrity reconciliation are therefore queued and
+processed from `ServerTickEvent` at `Phase.END`, never inline from the chunk-load callback.
+The queue checks `getChunkNow` before processing; if the chunk unloaded before the task
+runs, the task is discarded and a subsequent load event can enqueue it again.
+
+For a consecutive-run smoke test using the same Gradle run/world directory, execute
+`powershell -ExecutionPolicy Bypass -File .\\tools\\verify-persistent-gametest.ps1`.
+This runs `runGameTestServer` twice without cleaning `run/`. For meaningful persisted
+BlockVolume coverage, include the lifecycle GameTests that create and save a volume in
+run one and assert its reload/reconciliation in run two; a clean-world GameTest alone
+cannot prove cross-process persistence.

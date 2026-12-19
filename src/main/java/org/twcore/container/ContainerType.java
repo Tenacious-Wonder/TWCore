@@ -46,6 +46,15 @@ public abstract class ContainerType {
             this.emptyItem = Objects.requireNonNull(emptyItem, "Empty container item cannot be null");
         }
 
+        /**
+         * Creates settings from an already-available item, matching the Fabric-facing API.
+         * Use the Supplier overload when the item is registered through Forge DeferredRegister.
+         */
+        public ContainerSettings(Item emptyItem) {
+            this(() -> emptyItem);
+            Objects.requireNonNull(emptyItem, "Empty container item cannot be null");
+        }
+
         public ContainerSettings setBaseCapacity(int baseCapacity) {
             if (baseCapacity <= 0) {
                 throw new IllegalArgumentException("Base capacity must be greater than 0");
@@ -57,6 +66,12 @@ public abstract class ContainerType {
         public ContainerSettings setUseSound(@NotNull Supplier<SoundEvent> useSound) {
             this.useSound = Objects.requireNonNull(useSound, "Use sound cannot be null");
             return this;
+        }
+
+        /** Sets a sound that is already available, matching the Fabric-facing API. */
+        public ContainerSettings setUseSound(@NotNull SoundEvent useSound) {
+            Objects.requireNonNull(useSound, "Use sound cannot be null");
+            return setUseSound(() -> useSound);
         }
     }
 

@@ -37,7 +37,7 @@ import java.util.*;
  * <pre>{@code
  * // 创建3x3x3的石头方块堆
  * CubeBlockPile stonePile = CubeBlockPile.builder()
- *     .level(level)
+ *     .world(world)
  *     .baseBlock(Blocks.STONE)
  *     .range(startPos, 3, 3, 3)
  *     .build();

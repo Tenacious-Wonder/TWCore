@@ -95,7 +95,7 @@ public abstract class UpPlaceBlock extends BaseEntityBlock {
      *
      * <p>取出与放置能否进行分别由 {@link #canFetched(UpPlaceBlockEntity, ItemStack)} 与
      * {@link #canPlace(UpPlaceBlockEntity, ItemStack)} 判定；两者都不可行时返回
-     * {@link ActionResult#FAIL}。</p>
+     * {@link InteractionResult#FAIL}。</p>
      */
     @Override
     public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

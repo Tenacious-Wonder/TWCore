@@ -19,18 +19,17 @@ import java.util.Map;
  * <h2>常规用法：直接创建</h2>
  * <pre>{@code
  * public class FoodBlock extends Block {
- *     private final IntProperty NUMBER_OF_FOOD = IntPropertyManager.create("number_of_food", 1, 8);
+ *     private static final IntegerProperty NUMBER_OF_FOOD =
+ *             IntPropertyManager.create("number_of_food", 1, 8);
  *
- *     public FoodBlock(Settings settings) {
- *         super(settings);
- *         this.setDefaultState(this.getStateManager().getDefaultState()
- *                 .with(FACING, Direction.NORTH)
- *                 .with(NUMBER_OF_FOOD, 1));
+ *     public FoodBlock(BlockBehaviour.Properties properties) {
+ *         super(properties);
+ *         registerDefaultState(stateDefinition.any().setValue(NUMBER_OF_FOOD, 1));
  *     }
  *
  *     @Override
- *     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
- *         builder.add(FACING, NUMBER_OF_FOOD);
+ *     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+ *         builder.add(NUMBER_OF_FOOD);
  *     }
  * }
  * }</pre>
@@ -41,15 +40,15 @@ import java.util.Map;
  * IntPropertyManager.preCache("number_of_food", 1, 12);
  *
  * // 再创建方块实例
- * FoodBlock customFoodBlock = new FoodBlock(FabricBlockSettings.create().hardness(0.5f).resistance(0.5f));
+ * FoodBlock customFoodBlock = new FoodBlock(BlockBehaviour.Properties.of().strength(0.5f, 0.5f));
  *
- * // 在 appendProperties 中取用（取走后预缓存自动清空）
+ * // FoodBlock 中的字段不显式初始化；Block 构造期间会调用此方法，此时取走预缓存。
+ * private IntegerProperty numberOfFood;
+ *
  * @Override
- * protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
- *     if (this.NUMBER_OF_FOOD == null) {
- *         this.NUMBER_OF_FOOD = IntPropertyManager.take();
- *     }
- *     builder.add(FACING, NUMBER_OF_FOOD);
+ * protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+ *     if (numberOfFood == null) numberOfFood = IntPropertyManager.take();
+ *     builder.add(numberOfFood);
  * }
  * }</pre>
  *
@@ -100,7 +99,7 @@ public class IntPropertyManager {
      *
      * <p>若缓存中已存在名称与范围相同的属性，则直接返回该实例，不再新建。</p>
      *
-     * @return 对应的 {@link IntProperty} 实例
+     * @return 对应的 {@link IntegerProperty} 实例
      * @throws IllegalStateException 如果没有预缓存的属性信息
      */
     public static IntegerProperty take() {
@@ -130,7 +129,7 @@ public class IntPropertyManager {
      *
      * @param name 属性名称
      * @param max  最大值
-     * @return 对应的 {@link IntProperty} 实例
+     * @return 对应的 {@link IntegerProperty} 实例
      */
     public static IntegerProperty create(String name, int max) {
         return create(name, 1, max);
@@ -142,7 +141,7 @@ public class IntPropertyManager {
      * @param name 属性名称
      * @param min  最小值
      * @param max  最大值
-     * @return 对应的 {@link IntProperty} 实例
+     * @return 对应的 {@link IntegerProperty} 实例
      */
     public static IntegerProperty create(String name, int min, int max) {
         if (max == min) {

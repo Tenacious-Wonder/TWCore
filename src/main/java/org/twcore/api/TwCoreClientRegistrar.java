@@ -46,15 +46,10 @@ import org.twcore.api.event.TwCoreClientRegisterEvent;
  * <h2>平台集成方式</h2>
  * <h3>Fabric</h3>
  * <p>
- * 使用 {@link TwCoreClientRegisterEvent} 的
- * {@code TW_CORE_CLIENT_REGISTRAR} 事件注册回调。Core 会在
- * {@code MinecraftClient} 构造完成后触发该事件（紧随通用注册之后）。
+ * 在 Fabric 平台通过 Fabric 适配层提供的客户端注册事件提交本接口实现。
+ * 该 Fabric-only 事件字段不属于 Forge API，Forge 使用下方的
+ * {@link TwCoreClientRegisterEvent} 生命周期回调。
  * </p>
- * <pre>{@code
- * TwCoreClientRegisterEvent.TW_CORE_CLIENT_REGISTRAR.register(() -> {
- *     // 你的客户端注册逻辑
- * });
- * }</pre>
  *
  * <h3>Forge / NeoForge</h3>
  * <p>
